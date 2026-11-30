@@ -1,0 +1,19 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+our $time = 0;
+our $time_incr = 1;     # Time increment
+
+while (<>) {
+    my ($t, $size, $pos) = m/^Disc #(\d+) has (\d+) positions; at time=0, it is at position (\d+)\.$/;
+
+    # Skip forward until this disc aligns
+    $time += $time_incr while ($time + $pos + $t) % $size != 0;
+
+    # Multiply increment by this disc's size to ensure this disc remains at 0
+    # for all future times examined.
+    $time_incr *= $size;
+}
+
+say $time;
