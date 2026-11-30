@@ -1,0 +1,28 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+use Digest::MD5 qw/md5_hex/;
+
+chomp(our $passcode = <>);
+
+my @queue = ([0, 0, '']);    # Start position: row, column, path taken
+while (@queue) {
+    my ($row, $col, $path) = @{ shift @queue };
+
+    # Out of bounds
+    next if $row < 0 or $row > 3 or $col < 0 or $col > 3;
+
+    # End condition
+    if ($row == 3 and $col == 3) {
+        say $path;
+        last;
+    }
+
+    # Get open/closed status of each door
+    my (@open) = map { int(/[bcdef]/) } split //, substr(md5_hex($passcode, $path), 0, 4);
+    # Add neighboring locations to the queue
+    push @queue, [$row-1, $col, $path . 'U'] if $open[0];       # Up
+    push @queue, [$row+1, $col, $path . 'D'] if $open[1];       # Down
+    push @queue, [$row, $col-1, $path . 'L'] if $open[2];       # Left
+    push @queue, [$row, $col+1, $path . 'R'] if $open[3];       # Right
+}
