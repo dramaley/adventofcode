@@ -1,0 +1,10 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+chomp(our $num_elves = <>);
+
+# Derived from observing the pattern to the problem
+my $i = 1;
+$i *= 3 while $i * 3 < $num_elves;
+say $num_elves - $i;

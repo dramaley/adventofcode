@@ -1,0 +1,10 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+chomp(our $num_elves = <>);
+
+# Logarithm, base 3
+sub log3 ($n) { int log($n)/log(3) }
+
+say $num_elves - 3 ** &log3($num_elves);
