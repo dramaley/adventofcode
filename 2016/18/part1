@@ -1,0 +1,30 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+our $num_rows = 40;
+
+our @rows;
+{   chomp(my $row0 = <>);
+    # 1 == trap, 0 == safe
+    push @rows, [ map { int(/\^/) } split //, $row0 ];
+}
+
+# Fill in remaining rows
+while (@rows < $num_rows) {
+    my @next = (0) x @{$rows[-1]};
+    
+    $next[0] = 1 if $rows[-1][1];
+    $next[$_] = 1 foreach (grep { $rows[-1][$_-1] != $rows[-1][$_+1] }
+                           1..($#{$rows[-1]}-1));
+#    # Alternate implementation of the line above, possibly easier to read
+#    for(my $i = 1; $i < $#{$rows[-1]}; $i++) {
+#        $next[$i] = 1 if $rows[-1][$i-1] != $rows[-1][$i+1]
+#    }
+    $next[-1] = 1 if $rows[-1][-2];
+    push @rows, \@next;
+}
+
+# say foreach map { join('', map { $_ ? '^' : '.' } @$_) } @rows;
+
+say scalar grep { not $_ }  map { @$_ } @rows;
