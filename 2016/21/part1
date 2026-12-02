@@ -1,0 +1,70 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+#our $string = 'abcde';      # Sample
+our $string = 'abcdefgh';   # Real input
+
+# ------------------------------------------------------------------------------
+#  Functions
+# ------------------------------------------------------------------------------
+
+# Move
+sub move ($x, $y) {
+    my $char = substr($string, $x, 1, '');
+    substr($string, $y, 0, $char);
+}
+
+# Reverse
+sub rev ($x, $y) {
+    my $len = $y - $x + 1;
+    substr($string, $x, $len) = reverse substr($string, $x, $len);
+}
+
+# Rotate left
+sub rotl ($x) {
+    $x %= length $string;
+    my $pattern = ('.') x $x;
+    $string =~ s/^(${pattern})(.*)$/$2$1/;
+}
+
+# Rotate based on letter position
+sub rotp ($x) {
+    $string =~ m/${x}/g;
+    my $index = pos($string);
+    $index++ if $index >= 5;
+    &rotr($index);
+}
+
+# Rotate right
+sub rotr ($x) {
+    $x %= length $string;
+    my $pattern = ('.') x $x;
+    $string =~ s/^(.*)(${pattern})$/$2$1/;
+}
+
+# Swap letter
+sub swapl ($x, $y) {
+    # tr doesn't support variables 🙄 so wrap it in an eval()
+    eval "\$string =~ tr/${x}${y}/${y}${x}/;"
+}
+
+# Swap position
+sub swapp ($x, $y) {
+    substr($string, $y, 1) = substr($string, $x, 1, substr($string, $y, 1));
+}
+
+# ------------------------------------------------------------------------------
+#  Main
+# ------------------------------------------------------------------------------
+
+while (<>) {
+    /^swap position (\d+) with position (\d+)$/ && do { &swapp($1, $2); next; };
+    /^swap letter (\w) with letter (\w)$/       && do { &swapl($1, $2); next; };
+    /^rotate left (\d+) steps?$/                && do { &rotl($1);      next; };
+    /^rotate right (\d+) steps?$/               && do { &rotr($1);      next; };
+    /^rotate based on position of letter (\w)$/ && do { &rotp($1);      next; };
+    /^reverse positions (\d+) through (\d+)$/   && do { &rev($1, $2);   next; };
+    /^move position (\d+) to position (\d+)$/   && do { &move($1, $2);  next; };
+}
+say $string;
