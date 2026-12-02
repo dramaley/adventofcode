@@ -1,0 +1,33 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+# Pre-calculated distances
+our %d = ('rr' => 6, 'ro' => 1, 'ry' => 2, 'rg' => 3, 'rb' => 4, 'rv' => 5,
+          'or' => 5, 'oo' => 6, 'oy' => 1, 'og' => 2, 'ob' => 3, 'ov' => 4,
+          'yr' => 4, 'yo' => 5, 'yy' => 6, 'yg' => 1, 'yb' => 2, 'yv' => 3,
+          'gr' => 3, 'go' => 4, 'gy' => 5, 'gg' => 6, 'gb' => 1, 'gv' => 2,
+          'br' => 2, 'bo' => 3, 'by' => 4, 'bg' => 5, 'bb' => 6, 'bv' => 1,
+          'vr' => 1, 'vo' => 2, 'vy' => 3, 'vg' => 4, 'vb' => 5, 'vv' => 6);
+
+chomp(our $program = <>);
+
+my %program;
+$program{$_}++ foreach split //, $program;
+my $current = 'r';
+my $distance = 0;
+while (%program) {
+    # Consume all colors that are the same as the current one
+    if (exists $program{$current}) {
+        $distance += $program{$current} * $d{$current . $current};
+        delete $program{$current};
+    }
+    # Identify a new current
+    my $next = (sort { $d{$current.$b} cmp $d{$current.$a} } keys %program)[0];
+    if (defined $next) {
+        $distance += $d{$current.$next};
+        $program{$next}--;
+    }
+    $current = $next;
+}
+say $distance;
