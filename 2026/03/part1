@@ -1,0 +1,30 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+use List::Util qw/max/;
+
+our %trees;
+our $max;
+
+# Read tree locations
+while (<>) {
+    $trees{$.-1}{pos()-1} = () while m/#/g;
+}
+$max = $. - 1;  # Size of the grid
+
+my $squares = 0;
+# Loop over all the trees that were found, checking if each is part of a square
+foreach my $row (sort { $a <=> $b } keys %trees) {
+    foreach my $col (sort { $a <=> $b } keys %{$trees{$row}}) {
+        # How many squares to search for
+        my $limit = $max - max($row, $col);
+        # Look for squares where $trees{$row}{$col} is the upper left corner
+        foreach my $i (1..$limit) {
+            $squares++ if (exists $trees{$row}{$col+$i} and     # upper right
+                           exists $trees{$row+$i}{$col} and     # lower left
+                           exists $trees{$row+$i}{$col+$i});    # lower right
+        }
+    }
+}
+
+say $squares;
