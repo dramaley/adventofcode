@@ -1,0 +1,21 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+our @nodes;
+while (<>) {
+    # Capture node coordinates, used, available
+    next if not m/^\/dev\/grid\/node-(x\d+-y\d+)\s+\d+T\s+(\d+)T\s+(\d+)T/;
+    push @nodes, [ $1, int $2, int $3 ];
+}
+
+my $viable = 0;
+for(my $A = 0; $A < @nodes; $A++) {
+    for(my $B = 0; $B < @nodes; $B++) {
+        next if $nodes[$A][1] == 0;
+        next if $A == $B;
+        next if $nodes[$A][1] > $nodes[$B][2];
+        $viable++;
+    }
+}
+say $viable;
