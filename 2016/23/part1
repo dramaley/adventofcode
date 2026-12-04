@@ -1,0 +1,76 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+our @code;
+our %registers = ('a' => 7, 'b' => 0, 'c' => 0, 'd' => 0);
+our $instptr = 0;       # Instruction pointer
+
+# ------------------------------------------------------------------------------
+#  Opcode definitions
+# ------------------------------------------------------------------------------
+
+# Single-argument instructions -- these always take a register as the argument
+sub dec ($x) { $registers{$x}--; $instptr++; }
+sub inc ($x) { $registers{$x}++; $instptr++; }
+
+sub tgl ($x) {
+    my $addr = $instptr + &get($x);     # Address of the thing to work on
+    if ($addr < @code) {
+        # "Toggle" the instruction
+        my %mapping = ('cpy' => 'jnz', 'dec' => 'inc', 'inc' => 'dec',
+                       'jnz' => 'cpy', 'tgl' => 'inc');
+        $code[$addr][0] = $mapping{$code[$addr][0]};
+    }
+    $instptr++;
+}
+
+# Dual-argument instructions
+sub cpy ($x, $y) { $registers{$y} = &get($x); $instptr++; }
+sub jnz ($x, $y) { $instptr += (&get($x) != 0 ? &get($y) : 1); }
+
+# Mapping of each opcode name to its function and number of arguments
+our %opcodes = (
+    'dec' => [ \&dec, 1 ],
+    'inc' => [ \&inc, 1 ],
+    'tgl' => [ \&tgl, 1 ],
+    'cpy' => [ \&cpy, 2 ],
+    'jnz' => [ \&jnz, 2 ]
+    );
+
+# ------------------------------------------------------------------------------
+#  Figure out if an argument refers to a register or a direct value and return
+#  whatever the value is
+# ------------------------------------------------------------------------------
+
+sub get ($thingy) {
+    if ($thingy =~ m/^([a-z]+)$/) {
+        return $registers{$1} // 0;
+    }
+    if ($thingy =~ m/^-?\d+$/) {
+        return int $thingy;
+    }
+    die "Unrecognized: ${thingy}";
+}
+
+# ------------------------------------------------------------------------------
+#  Main
+# ------------------------------------------------------------------------------
+
+while (<>) {
+    chomp;
+    push @code, [ split /\s+/ ];
+}
+
+while (0 <= $instptr and $instptr <= $#code) {
+    my ($opcode, @arguments) = @{$code[$instptr]};
+    # Check if instruction and argument count match
+    if ($opcodes{$opcode}[1] == @arguments) {
+        &{ $opcodes{$opcode}[0] }( @arguments );
+    } else {
+        # Nothing to do so just move along
+        $instptr++;
+    }
+}
+
+say $registers{'a'};
