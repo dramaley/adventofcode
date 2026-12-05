@@ -1,0 +1,43 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+use List::Util qw/sum/;
+
+our %digits;
+our @grid;
+while (<>) {
+    chomp;
+    # Associate each digit with its [row, col] position
+    while (m/(\d)/g) { $digits{$1} = [ $.-1, pos()-1 ]; }
+    # Save this row to the grid
+    push @grid, [ split // ];
+}
+
+# As digits are encountered they'll be added to a bitmap--this is the total
+# that will indicate completion, a solution to the puzzle has been found.
+our $found_goal = sum map { 2**$_ } keys %digits;
+
+# Breadth-first search
+# Queue: row, col, which digits have been found, path length
+my @queue = ([ @{$digits{'0'}}, 0, 0 ]);
+my %seen;
+while (@queue) {
+    my ($row, $col, $found, $dist) = @{ shift @queue };
+
+    # Been here before
+    next if $seen{ join(',', $found, $row, $col) }++;
+
+    # Hit a wall
+    next if $grid[$row][$col] eq '#';
+
+    # Process digits
+    $found |= 2 ** $grid[$row][$col] if $grid[$row][$col] =~ m/\d/;
+    if ($found == $found_goal) {
+        say $dist;
+        last;
+    }
+
+    # Try moving each direction.
+    push @queue, [ @$_, $found, $dist+1 ]
+        foreach [$row-1, $col], [$row+1, $col], [$row, $col-1], [$row, $col+1];
+}
