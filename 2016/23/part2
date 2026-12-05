@@ -82,7 +82,6 @@ $code[9] = [ \&jnz,   0,   0 ];
 # up with the provided input and so was removed for Part 2 in order to simplify
 # things.
 while (0 <= $instptr and $instptr <= $#code) {
-    my ($opcode, @arguments) = @{$code[$instptr]};
     &{$code[$instptr][0]}( @{$code[$instptr]}[1..$#{$code[$instptr]}] );
 }
 
