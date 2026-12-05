@@ -1,0 +1,38 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+our @buttons = <> =~ m/\[(.+?)\]/g;
+use List::Util qw/sum/;
+
+# Assuming a display starting at 0 and given some button presses, determine
+# and return the result.
+sub pushit (@presses) {
+    my $disp = 0;   # Display
+    foreach (@buttons[@presses]) {
+        m/^(\d)$/       && do { $disp *= 10; $disp += $1;     next; };
+        m/^\*(\d)$/     && do { $disp *= $1;                  next; };
+        m/^\/(\d)$/     && do { $disp = int($disp/$1);        next; };
+        m/^(\d)->(\d)$/ && do { my ($srch, $repl) = ($1, $2);
+                                $disp =~ s/$srch/$repl/g;     next; };
+        m/^oct$/        && do { $disp = sprintf('%o', $disp); next; };
+        m/^bksp$/       && do { $disp = int($disp/10);        next; };
+    }
+    return $disp;
+}
+
+my %numbers;
+foreach my $i (0..$#buttons) {          # First button
+    foreach my $j (0..$#buttons) {      # Second
+        foreach my $k (0..$#buttons) {  # Third
+            # Push 3 buttons
+            $numbers{ &pushit($i, $j, $k) }++;
+        }
+        # Push 2 buttons
+        $numbers{ &pushit($i, $j) }++;
+    }
+    # Push 1 button
+    $numbers{ &pushit($i) }++;
+}
+
+say sum keys %numbers;

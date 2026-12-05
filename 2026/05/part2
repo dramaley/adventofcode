@@ -1,0 +1,41 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+our @buttons = <> =~ m/\[(.+?)\]/g;
+use List::Util qw/sum/;
+
+# Given an initial display and some button presses, determine the result.
+sub pushit ($disp, @presses) {
+    my $prev = 0;   # Previous display value
+    foreach (@buttons[@presses]) {
+        $prev = $disp;
+        m/^(\d)$/       && do { $disp *= 10; $disp += $1;     next; };
+        m/^\*(\d)$/     && do { $disp *= $1;                  next; };
+        m/^\/(\d)$/     && do { $disp = int($disp/$1);        next; };
+        m/^(\d)->(\d)$/ && do { my ($srch, $repl) = ($1, $2);
+                                $disp =~ s/$srch/$repl/g;     next; };
+        m/^oct$/        && do { $disp = sprintf('%o', $disp); next; };
+        m/^bksp$/       && do { $disp = int($disp/10);        next; };
+    } continue {
+        $disp = $prev if $disp > 9999;
+    }
+    return $disp;
+}
+
+my %numbers;
+$numbers{ &pushit(0, $_) }++ foreach 0..$#buttons;      # Push 1 button
+my $quantity = scalar keys %numbers;
+my $previous = 0;
+# Keep pushing more buttons until nothing changes
+while ($quantity != $previous) {
+    $previous = $quantity;
+    # Loop over each state...
+    foreach my $disp (keys %numbers) {
+        # ...and try pushing each button in turn
+        $numbers{ &pushit($disp, $_) }++ foreach 0..$#buttons;
+    }
+    $quantity = scalar keys %numbers;
+}
+
+say sum keys %numbers;
