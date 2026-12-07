@@ -1,0 +1,28 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+our %lights;
+while (<>) {
+    chomp;
+    my ($this, @those) = split /[-,]/;
+    # Connections from this to those
+    @{$lights{$this}}{@those} = ();
+    # Connection from each of those back to this
+    $lights{$_}{$this} = () foreach @those;
+}
+
+# The number of lights is conveniently an odd-numbered square. So the center
+# may be found by repeatedly trimming the edges.
+while (scalar(keys %lights) > 1) {
+    # Corners only have 2 connections, non-corner edges have 3
+    foreach my $this (grep { scalar(%{$lights{$_}}) < 4 } keys %lights) {
+        # Trim connections from other lights to this
+        delete $lights{$_}{$this} foreach keys %{$lights{$this}};
+        # Trim this one
+        delete $lights{$this};
+    }
+}
+
+# There should only be 1 left
+say keys %lights;

@@ -1,0 +1,125 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+our (%lights, @grid);
+
+# Coordinates to map points to, as provided in the problem description
+our %target = (1 => [47, 30], 2 => [29, 59], 3 => [56, 35]);
+
+# Functions
+# .........
+
+# These functions work on just a few points in the grid that we care about so
+# that we don't have to waste time manipulating the entire thing. Note that all
+# possible orientations of the grid can be obtained by translation and flipping,
+# as this simple example demonstrates:
+#     [1 2 3]      [1 4 7]      [3 6 9]      [3 2 1]      [9 8 7]
+#     [4 5 6] -T-> [2 5 8] -F-> [2 5 8] -T-> [6 5 4] -F-> [6 5 4]
+#     [7 8 9]      [3 6 9]      [1 4 7]      [9 8 7]      [3 2 1]
+#
+#                  [9 6 3]      [7 4 1]      [7 8 9]      [1 2 3]
+#             -T-> [8 5 2] -F-> [8 5 2] -T-> [4 5 6] -F-> [4 5 6]
+#                  [7 4 1]      [9 6 3]      [1 2 3]      [7 8 9]
+
+# Given a list of matrix coordinates (as the values of a hash), find their new
+# location after flipping. This is highly idiosyncratic to the data format used
+# elsewhere in the code.
+sub flip (%IDs) {
+    $$_[0] = $#grid - $$_[0] foreach values %IDs;
+}
+
+# Given a list of matrix coordinates (as the values of a hash), find their new
+# location after transposition. This is highly idiosyncratic to the data format
+# used elsewhere in the code.
+sub transpose (%IDs) {
+    @{$_}[0, 1] = @{$_}[1, 0] foreach values %IDs;
+}
+
+
+# Parse input
+# ...........
+
+while (<>) {
+    chomp;
+    my ($this, @those) = split /[-,]/;
+    # Connections from this to those
+    @{$lights{$this}}{@those} = ();
+    # Connection from each of those back to this
+    $lights{$_}{$this} = () foreach @those;
+}
+
+# Assemble the grid
+# .................
+
+# Find a corner and put it in the top left corner
+$grid[0][0] = (grep { scalar(%{$lights{$_}}) == 2 } keys %lights)[0];
+# Assemble the top edge middle pieces
+while (my $next = (grep { $_ != ($grid[0][-2] // -1) }      # Not seen already
+                   grep { scalar(%{$lights{$_}}) == 3 }     # Edge piece
+                   keys %{$lights{ $grid[0][-1] }})[0]) {
+    push @{$grid[0]}, $next;
+}
+# Place the top right corner
+push @{$grid[0]}, (grep { $_ != ($grid[0][-2] // -1) }      # Not seen already
+                   grep { scalar(%{$lights{$_}}) == 2 }     # Corner piece
+                   keys %{$lights{ $grid[0][-1] }});
+# Assemble the left middle pieces
+while (my $next = (grep { $_ != ($grid[-1][1] // -1) and    # Not seen already
+                          (not defined $grid[-2] or
+                           $_ != ($grid[-2][0] // -1)) }
+                   grep { scalar(%{$lights{$_}}) == 3 }     # Edge piece
+                   keys %{$lights{ $grid[-1][0] }})[0]) {
+    push @grid, [ $next ];
+}
+# Place the bottom left corner
+push @grid, [ (grep { $_ != ($grid[-2][0] // -1) }          # Not seen already
+               grep { scalar(%{$lights{$_}}) == 2 }         # Corner piece
+               keys %{$lights{ $grid[-1][0] }})[0] ];
+# Fill in the rest of the grid
+for (my $row = 1; $row <= $#grid; $row++) {
+    for (my $col = 1; $col <= $#{$grid[0]}; $col++) {
+        my %seen;
+        # Count lights adjacent to both the position above and to the left
+        $seen{$_}++ foreach (keys %{$lights{ $grid[$row-1][$col] }},
+                             keys %{$lights{ $grid[$row][$col-1] }});
+        # Our target is the light indicated twice, but not already seen
+        $grid[$row][$col] = (grep { $_ != $grid[$row-1][$col-1] }
+                             grep { $seen{$_} == 2 }
+                             keys %seen)[0];
+    }
+}
+
+# Solve it
+# ........
+
+# Hold the points of concern with ID as the key and [row, col] value
+my %IDs;
+
+# First find the points we care about
+for (my $row = 0; $row < @grid; $row++) {
+    for (my $col = 0; $col < @{$grid[$row]}; $col++) {
+        foreach my $ID (1, 2, 3, 2026) {
+            $IDs{$ID} = [ $row, $col ] if $ID == $grid[$row][$col];
+        }
+    }
+}
+
+my $action = 0;
+while ($action < 8) {
+    # Subtract target IDs from our IDs
+    my (%diff) = map { $_ => [ $target{$_}[0] - $IDs{$_}[0],
+                               $target{$_}[1] - $IDs{$_}[1] ] } keys %target;
+
+    # Check for match
+    if ($diff{1}[0] == $diff{2}[0] and $diff{2}[0] == $diff{3}[0] and
+        $diff{1}[1] == $diff{2}[1] and $diff{2}[1] == $diff{3}[1]) {
+        my $row = $IDs{2026}[0] + $diff{1}[0];
+        my $col = $IDs{2026}[1] + $diff{1}[1];
+        say "${row},${col}";
+        last;
+    }
+
+    # Try a different arrangement, transposing and flipping in turn.
+    if ($action++ % 2) { &flip(%IDs); } else { &transpose(%IDs); }
+}
