@@ -1,0 +1,51 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+use List::Util qw/all/;
+
+our %known;     # Known locations: map name to coordinates
+our %unknown;   # Unknowns: map name to what it takes to make it known
+our %depends;   # Dependencies: map name to list of what needs to be known
+
+while (<>) {
+    if (m/^(\w+) is at (\d+),(\d+)$/) {
+        $known{$1} = [ int $2, int $3 ];
+    } elsif (m/^(\w+) is ([-+]\d+),([-+]\d+) from (\w+)$/) {
+        $unknown{$1} = [ $4, int $2, int $3 ];  # Save 3 arguments for offset
+        $depends{$1} = [ $4 ];
+    } elsif (m/^(\w+) is between (\w+) and (\w+)$/) {
+        $unknown{$1} = [ $2, $3 ];              # Save 2 arguments for average
+        $depends{$1} = [ $2, $3 ];
+    } else {
+        die "Unknown input: \"$_\"";
+    }
+}
+
+my $changes;
+do {
+    $changes = 0;
+    foreach my $name (keys %depends) {
+        if (all { exists $known{$_} } @{$depends{$name}}) {
+            # All dependencies for $name to be defined have been met; solve it!
+            my (@unknown) = @{$unknown{$name}};
+            if (@unknown == 3) {        # Offset from known location
+                my ($row, $col) = @{ $known{$unknown[0]} };
+                $row += $unknown[1];
+                $col += $unknown[2];
+                $known{$name} = [ $row, $col ];
+            } elsif (@unknown == 2) {   # Average of 2 known locations
+                my ($row0, $col0) = @{ $known{$unknown[0]} };
+                my ($row1, $col1) = @{ $known{$unknown[1]} };
+                $known{$name} = [ int(($row0+$row1)/2), int(($col0+$col1)/2)];
+            } else {
+                die 'oops';
+            }
+            # Clean up
+            delete $unknown{$name};
+            delete $depends{$name};
+            $changes++;
+        }
+    }
+} while ($changes);
+
+say join(',', @{$known{'SHOVEL'}});
