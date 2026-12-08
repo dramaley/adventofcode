@@ -1,0 +1,22 @@
+#!/usr/bin/perl
+
+use v5.36.0;    # Implies strict + warnings
+
+our ($pw_seed, $pw_start, $pw_length) = map { chomp; (split / /)[-1] } <>;
+
+$pw_start += 100_000_000_000_000;
+
+# Given a position, return the character at that position
+sub pos2char ($i) {
+    while ($i > length($pw_seed)) {
+        # Work backwards to trace where the desired character was copied from,
+        # until we get all the way back to the seed
+        my $offset = $i - length($pw_seed);
+        my $step = int(0.5 + sqrt(2 * $offset));
+        $i = int($step * ($step + 3) / 2) - $offset;
+    }
+    return substr($pw_seed, $i-1, 1);
+}
+
+print &pos2char($_) foreach $pw_start..($pw_start+$pw_length-1);
+print "\n";
